@@ -5,7 +5,7 @@ in one place. Product spec, schema, architecture, roadmap and pricing: **[docs/P
 
 | Folder | What |
 |--------|------|
-| [frontend/](frontend/) | Marketing landing page (Vite + React + WebGL) |
+| [frontend/](frontend/) | Landing page (`/`) and the ERP web console (`/console/`), Vite + React |
 | [backend/](backend/) | ERP REST API (Node 24 + PostgreSQL + Claude) |
 | [docs/](docs/) | Product and technical spec |
 
@@ -16,16 +16,21 @@ cd backend
 npm install
 cp .env.example .env   # fill in DATABASE_URL, TOKEN_SECRET, ANTHROPIC_API_KEY
 npm run migrate        # creates tables (safe to re-run)
+                       # no Postgres yet? DATABASE_URL=pglite:./.data runs an embedded one on disk (dev only)
 npm run dev            # http://localhost:4000
 npm test               # end-to-end test on an in-process Postgres, no setup needed
 npm run check          # typecheck
 ```
 
-## Run the landing page
+## Run the landing page and web console
 
 ```bash
 cd frontend && npm install && npm run dev
+# landing: http://localhost:5173/    console: http://localhost:5173/console/
 ```
+
+The console talks to the API at `VITE_API_URL` (default `http://localhost:4000`, see
+[frontend/.env.example](frontend/.env.example)). Create a workspace from its sign-in screen.
 
 ## API overview
 

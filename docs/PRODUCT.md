@@ -76,7 +76,7 @@ Permissions are enforced server-side on every route (`backend/src/auth.ts`).
 - Zero unexplained stock differences: every on-hand number reconciles to the movement ledger.
 - Reorder suggestions accepted (turned into POs) at least 50% of the time.
 
-**Out (deliberately):** web console UI (API-first; the console is roadmap phase 6), bundles, transfers,
+**Out (deliberately):** bundles, transfers,
 accounting sync, marketplaces other than Shopify, mobile scanning app.
 
 ## 6. Database schema
@@ -165,7 +165,7 @@ orgs ─┬─< users
 | 3 | Core ERP: catalog, warehouses, inventory ledger, customers, orders, suppliers, POs, dashboard | ✅ done |
 | 4 | AI forecast + reorder + Ask ATOMQUEST; Shopify order webhook | ✅ done |
 | 5 | End-to-end test, `.env.example`, docs | ✅ done |
-| 6 | Web console (React, reuse landing tokens): dashboard, orders, stock, POs | next (4–6 weeks) |
+| 6 | Web console at `/console/`: sign-in/sign-up, dashboard with Ask ATOMQUEST and reorder suggestions, orders, products, inventory and ledger, purchasing, customers, team and Shopify settings | ✅ done |
 | 7 | Billing (Stripe / Razorpay), plan limits, onboarding wizard, Shopify app listing | +4 weeks |
 | 8 | Bundles, transfers, returns portal, CSV import/export | +6 weeks |
 | 9 | Finance: landed cost, margin per SKU/channel, Xero/QuickBooks/Tally | +8 weeks |
