@@ -1,0 +1,53 @@
+# ATOMQUEST
+
+The AI-native ERP for e-commerce and D2C brands: inventory, orders, purchasing, forecasting and an AI operator
+in one place. Product spec, schema, architecture, roadmap and pricing: **[docs/PRODUCT.md](docs/PRODUCT.md)**.
+
+| Folder | What |
+|--------|------|
+| [frontend/](frontend/) | Marketing landing page (Vite + React + WebGL) |
+| [backend/](backend/) | ERP REST API (Node 24 + PostgreSQL + Claude) |
+| [docs/](docs/) | Product and technical spec |
+
+## Run the API
+
+```bash
+cd backend
+npm install
+cp .env.example .env   # fill in DATABASE_URL, TOKEN_SECRET, ANTHROPIC_API_KEY
+npm run migrate        # creates tables (safe to re-run)
+npm run dev            # http://localhost:4000
+npm test               # end-to-end test on an in-process Postgres, no setup needed
+npm run check          # typecheck
+```
+
+## Run the landing page
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+## API overview
+
+All routes except signup/login/health/webhooks need `Authorization: Bearer <token>`. Permissions per role are in
+[backend/src/auth.ts](backend/src/auth.ts).
+
+| Area | Routes |
+|------|--------|
+| Auth | `POST /auth/signup` `POST /auth/login` `GET /me` `GET/POST /users` |
+| Catalog | `GET/POST /products` `PATCH /products/:id` `GET/POST /warehouses` |
+| Inventory | `GET /stock` `POST /stock/adjust` `GET /stock/movements?product_id=` |
+| Customers | `GET/POST /customers` |
+| Orders | `GET /orders?status=` `GET /orders/:id` `POST /orders` `POST /orders/:id/fulfil\|cancel\|return` |
+| Purchasing | `GET/POST /suppliers` `GET/POST /purchase-orders` `GET /purchase-orders/:id` `POST /purchase-orders/:id/receive\|cancel` |
+| Insights | `GET /dashboard` `GET /ai/reorder-suggestions` `POST /ai/ask {question}` |
+| Integrations | `POST /integrations/shopify` `POST /webhooks/shopify/orders-create` |
+| Ops | `GET /health` |
+
+Quick start:
+
+```bash
+TOKEN=$(curl -s localhost:4000/auth/signup -H 'content-type: application/json' \
+  -d '{"org_name":"Chai Co","name":"Asha","email":"asha@chai.co","password":"password123"}' | node -pe 'JSON.parse(require("fs").readFileSync(0)).token')
+curl -s localhost:4000/warehouses -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"name":"Mumbai","code":"BOM"}'
+```

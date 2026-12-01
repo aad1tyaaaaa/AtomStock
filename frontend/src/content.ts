@@ -3,44 +3,44 @@
 export const BRAND = 'ATOMQUEST'
 export const WORD = 'atomquest'
 
-export const intro = ['close', 'your', 'eyes']
-export const journeyLabel = 'Close your eyes. Good nights, better days.'
-export const heroLine = 'Explore the science of your sleep. Just with your phone.'
+export const intro = ['ship', 'every', 'order']
+export const journeyLabel = 'Ship every order. Run a calmer brand.'
+export const heroLine = 'The AI-native ERP for e-commerce and D2C brands.'
 export const portal = {
-  left: ['Get to know your sleep.', 'Track your nights and', 'discover your rhythm.'],
-  title: ['your night,', 'brought to light.'],
-  right: ['Turn nightly insights', 'into better habits', 'and brighter mornings.'],
+  left: ['Know your stock.', 'Sync every channel and', 'see your margins live.'],
+  title: ['your business,', 'brought to light.'],
+  right: ['Turn daily orders', 'into smarter buying', 'and healthier margins.'],
 }
-export const scrollNote = 'Scroll to drift off'
+export const scrollNote = 'Scroll to look inside'
 
 export const nav = [
   { label: 'About', href: '#app' },
   { label: 'How it works', href: '#features' },
 ]
-export const getApp = { label: `Get ${BRAND} ↗`, href: '#download' }
+export const getApp = { label: `Try ${BRAND} ↗`, href: '#download' }
 
-export const sectionLabel = `The ${BRAND} app`
-export const aboutTitle = ['a little insight.', 'a better night.']
+export const sectionLabel = `The ${BRAND} platform`
+export const aboutTitle = ['one source of truth.', 'a calmer business.']
 export const features = [
   {
-    title: 'See your sleep',
-    body: `Get a clear picture of your night, from the moment you drift off to the time you wake up. ${BRAND} brings your sleep duration, bedtime, and nightly trends into one simple view, so you can start each morning with a little more understanding.`,
+    title: 'See every unit',
+    body: `Stock across every warehouse, 3PL and channel in one live view. ${BRAND} keeps an immutable ledger of every unit received, sold, returned or adjusted, so on-hand, reserved and available always add up, and overselling becomes a thing of the past.`,
   },
   {
-    title: 'Find your patterns',
-    body: 'Explore how your sleep changes from night to night and week to week. Notice your usual bedtimes, shifts in duration, and the mornings you feel most rested. Over time, those small observations help you discover a rhythm that feels right for you.',
+    title: 'Every order, one flow',
+    body: 'Orders from Shopify, marketplaces and your own website land in one queue the moment they are placed. Stock is reserved instantly, fulfilment, cancellations and returns update inventory automatically, and support always knows where an order stands.',
   },
   {
-    title: 'Connect the dots',
-    body: 'Your day leaves little clues about your night. Log your habits, mood, and energy alongside your sleep to explore how they move together. From an afternoon coffee to an evening walk, discover which routines tend to accompany your most restful nights.',
+    title: 'Buy before you run out',
+    body: 'AI forecasts demand for every SKU from your own sales history and tells you what to reorder, how much and when, based on supplier lead times. Raise purchase orders in a click and receive them straight into the right warehouse.',
   },
   {
-    title: 'Make rest a ritual',
-    body: `Give yourself a gentle reminder to slow down when the day is done. Set a bedtime goal, make room for a quieter evening, and build a routine at your own pace. ${BRAND} helps you bring a little more consistency to rest, one night at a time.`,
+    title: 'Ask your business',
+    body: `Revenue, order volume, inventory value and low-stock alerts on one dashboard. Or just ask ${BRAND} in plain English, from which products will stock out next week to what drove last month's sales, and get answers grounded in your own data.`,
   },
 ]
 
 export const footer = {
-  left: ['Softer nights.', 'Brighter mornings.'],
+  left: ['Fewer stockouts.', 'Healthier margins.'],
   right: [`© 2026 ${BRAND}`, 'All rights reserved'],
 }
