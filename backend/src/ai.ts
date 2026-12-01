@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
+import { HttpError } from './server.ts'
 
 export type DemandRow = {
   product_id: string; sku: string; name: string; available: number; reorder_point: number
@@ -47,16 +48,26 @@ export type Ask = (system: string, prompt: string) => Promise<string>
 export function claudeAsk(): Ask {
   let client: Anthropic | undefined
   return async (system, prompt) => {
-    client ??= new Anthropic()
-    const response = await client.beta.messages.create({
-      model: process.env.ANTHROPIC_MODEL ?? 'claude-opus-5-5',
-      max_tokens: 16000,
-      output_config: { effort: 'medium' },
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default', // on a safety decline, the API retries on a fallback model in the same call
-      system,
-      messages: [{ role: 'user', content: prompt }],
-    })
+    let response
+    try {
+      client ??= new Anthropic()
+      response = await client.beta.messages.create({
+        model: process.env.ANTHROPIC_MODEL ?? 'claude-opus-5-5',
+        max_tokens: 16000,
+        output_config: { effort: 'medium' },
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default', // on a safety decline, the API retries on a fallback model in the same call
+        system,
+        messages: [{ role: 'user', content: prompt }],
+      })
+    } catch (err) {
+      console.error('Ask ATOMQUEST failed:', err)
+      // The SDK retries 429/5xx itself; whatever is left is reported to the caller in plain words.
+      if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError || !(err instanceof Anthropic.APIError))
+        throw new HttpError(503, 'Ask ATOMQUEST is not set up: add a valid ANTHROPIC_API_KEY to backend/.env and restart the API')
+      if (err instanceof Anthropic.RateLimitError) throw new HttpError(503, 'Ask ATOMQUEST is busy right now, try again in a minute')
+      throw new HttpError(502, 'Ask ATOMQUEST is temporarily unavailable, try again shortly')
+    }
     if (response.stop_reason === 'refusal') return 'Sorry, I can’t help with that question.'
     return response.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n')
   }

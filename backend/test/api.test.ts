@@ -4,8 +4,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { PGlite } from '@electric-sql/pglite'
-import { schema, type Db } from '../src/db.ts'
+import { openDb } from '../src/db.ts'
 import { createApp } from '../src/server.ts'
 import { suggestReorders } from '../src/ai.ts'
 
@@ -25,10 +24,7 @@ test('reorder suggestions', () => {
 })
 
 test('ERP API end to end', async () => {
-  const pg = new PGlite()
-  await pg.exec(schema)
-  await pg.exec(schema) // migrations are idempotent
-  const db: Db = { query: (sql, params) => pg.query(sql, params), tx: (fn) => pg.transaction((tx) => fn(tx)) }
+  const db = await openDb('pglite:')
   let lastPrompt = ''
   const app = createApp(db, { tokenSecret: 'x'.repeat(32), ask: async (_s, p) => ((lastPrompt = p), 'stub answer') })
   const server = createServer(app).listen(0)
@@ -128,6 +124,6 @@ test('ERP API end to end', async () => {
     assert.deepEqual([imported.channel, Number(imported.total), imported.lines[0].qty], ['shopify', 960, 4])
   } finally {
     server.close()
-    await pg.close()
+    await db.close()
   }
 })
