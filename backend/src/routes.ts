@@ -179,9 +179,20 @@ export async function demandRows(q: Queryable, orgId: string) {
 }
 
 const ASK_SYSTEM = `You are the operations analyst inside ATOMQUEST, an ERP for e-commerce and D2C brands.
-Answer the user's question using only the JSON business snapshot provided with it. Quote concrete numbers, SKUs and
-dates from it. If the snapshot does not contain what is needed, say what is missing instead of guessing.
-Keep answers short: a direct answer first, then at most five bullet points of supporting detail or recommended actions.`
+Answer the user's question using only the JSON business snapshot that comes with it.
+
+How to answer:
+- Start with one sentence that answers the question directly. Then add at most four short bullet points.
+- Use only numbers, SKUs, names and dates that appear in the snapshot. Never estimate, extrapolate or invent figures.
+- Money: plain numbers with thousands separators and no currency symbol or code (the snapshot has no currency).
+- Dates: write them like "4 Dec 2026"; say "today" or "tomorrow" when the date is snapshot.today or the day after.
+- revenue_by_week: the last week runs up to today, so it is partial. Don't call it a drop; compare complete weeks.
+- Before recommending a reorder, check open_purchase_orders: stock already on order may cover it. Say so if it does.
+- If the snapshot doesn't hold what is needed, say in one sentence what is missing.
+- If the question has nothing to do with this business, reply: "I can only help with your stock, orders, purchasing and sales."
+
+Format: plain text. You may use **bold** for SKUs and key numbers, and lines starting with "- " for bullets.
+No headings, tables, emoji or other markdown.`
 
 // ---------- routes ----------
 
@@ -460,9 +471,23 @@ export const routes: Route[] = [
     handler: async ({ db, session, body, config }) => {
       const question = str(body, 'question')
       const rows = await demandRows(db, session.orgId)
+      const { rows: incoming } = await db.query(
+        `SELECT s.name AS supplier, po.expected_at, p.sku, l.qty
+         FROM purchase_orders po JOIN suppliers s ON s.id = po.supplier_id JOIN po_lines l ON l.po_id = po.id JOIN products p ON p.id = l.product_id
+         WHERE po.org_id = $1 AND po.status = 'open' ORDER BY po.expected_at NULLS LAST LIMIT 50`,
+        [session.orgId],
+      )
+      const { rows: weekly } = await db.query(
+        `SELECT date_trunc('week', created_at)::date::text AS week_starting, sum(total)::float8 AS revenue, count(*)::int AS orders
+         FROM orders WHERE org_id = $1 AND status IN ('pending','fulfilled') AND created_at > now() - interval '8 weeks'
+         GROUP BY 1 ORDER BY 1`,
+        [session.orgId],
+      )
       const snapshot = {
         today: new Date().toISOString().slice(0, 10),
         kpis: await dashboard(db, session.orgId),
+        revenue_by_week: weekly,
+        open_purchase_orders: incoming,
         reorder_suggestions: suggestReorders(rows).slice(0, 20),
         top_sellers_28d: rows.filter((r) => r.sold_28d > 0).sort((a, b) => b.sold_28d - a.sold_28d).slice(0, 20)
           .map(({ sku, name, sold_28d, sold_7d, available }) => ({ sku, name, sold_28d, sold_7d, available })),

@@ -54,7 +54,10 @@ export function useLoad<T = any[]>(path: string) {
 }
 
 export const money = (n: unknown) => Number(n ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-export const date = (s: string) => new Date(s).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+// 'YYYY-MM-DD' is a calendar date: read it as local midnight (new Date('2026-12-20') would be UTC and show the 19th
+// west of Greenwich). Full timestamps parse as they are.
+export const date = (s: string) =>
+  new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T00:00:00` : s).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
 // Optional number field: '' -> undefined so the API applies its default.
 export const optNum = (v: string) => (v === '' ? undefined : Number(v))

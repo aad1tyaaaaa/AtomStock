@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { DatePicker, Select } from './pickers'
 import styles from './Console.module.css'
 
 export function Panel({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
@@ -11,6 +12,28 @@ export function Panel({ title, actions, children }: { title: string; actions?: R
       {children}
     </section>
   )
+}
+
+// Renders an AI answer: paragraphs, "- " bullet lists and **bold**. Built as React nodes, never as HTML.
+export function Answer({ text }: { text: string }) {
+  const inline = (line: string) => line.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))
+  const blocks: ReactNode[] = []
+  let bullets: string[] = []
+  const flush = () => {
+    if (bullets.length) blocks.push(<ul key={blocks.length}>{bullets.map((b, i) => <li key={i}>{inline(b)}</li>)}</ul>)
+    bullets = []
+  }
+  for (const raw of text.split('\n')) {
+    const line = raw.trim()
+    const bullet = /^[-*•]\s+(.*)$/.exec(line)
+    if (bullet) bullets.push(bullet[1])
+    else {
+      flush()
+      if (line) blocks.push(<p key={blocks.length}>{inline(line)}</p>)
+    }
+  }
+  flush()
+  return <>{blocks}</>
 }
 
 export const Note = ({ error }: { error?: string }) => (error ? <p className={styles.error} role="alert">{error}</p> : null)
@@ -88,11 +111,9 @@ export function Form({ fields, submit, onSubmit }: { fields: Field[]; submit: st
         <label key={f.name} className={f.type === 'lines' ? styles.wide : undefined}>
           <span>{f.label}</span>
           {f.type === 'select' ? (
-            <select name={f.name} required={f.required}>
-              {f.options?.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
+            <Select name={f.name} label={f.label} required={f.required} options={f.options ?? []} />
+          ) : f.type === 'date' ? (
+            <DatePicker name={f.name} label={f.label} placeholder={f.placeholder} />
           ) : f.type === 'lines' ? (
             <textarea name={f.name} required={f.required} placeholder={f.placeholder} rows={3} />
           ) : (
