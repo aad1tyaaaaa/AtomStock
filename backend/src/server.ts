@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { can, verifyToken, type Permission, type Session } from './auth.ts'
 import { openDb, type Db } from './db.ts'
 import { routes } from './routes.ts'
-import { claudeAsk, type Ask } from './ai.ts'
+import { groqAsk, type Ask } from './ai.ts'
 
 export class HttpError extends Error {
   status: number
@@ -112,7 +112,7 @@ if (import.meta.main) {
   const { DATABASE_URL, TOKEN_SECRET, PORT = '4000' } = process.env
   if (!DATABASE_URL || !TOKEN_SECRET || TOKEN_SECRET.length < 32)
     throw Error('Set DATABASE_URL and TOKEN_SECRET (32+ chars) in backend/.env — see .env.example')
-  createServer(createApp(await openDb(DATABASE_URL), { tokenSecret: TOKEN_SECRET, ask: claudeAsk() })).listen(Number(PORT), () =>
+  createServer(createApp(await openDb(DATABASE_URL), { tokenSecret: TOKEN_SECRET, ask: groqAsk() })).listen(Number(PORT), () =>
     console.log(`ATOMQUEST API on http://localhost:${PORT}`),
   )
 }

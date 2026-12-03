@@ -14,7 +14,7 @@ in one place. Product spec, schema, architecture, roadmap and pricing: **[docs/P
 ```bash
 cd backend
 npm install
-cp .env.example .env   # fill in DATABASE_URL, TOKEN_SECRET, ANTHROPIC_API_KEY
+cp .env.example .env   # fill in DATABASE_URL, TOKEN_SECRET, GROQ_API_KEY
 npm run migrate        # creates tables (safe to re-run)
                        # no Postgres yet? DATABASE_URL=pglite:./.data runs an embedded one on disk (dev only)
 npm run dev            # http://localhost:4000
