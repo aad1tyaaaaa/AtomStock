@@ -46,19 +46,22 @@ Cloudflare Pages, and [vercel.json](vercel.json) on Vercel; on other hosts add t
 
 ## Deploy: API on Render, site on Vercel
 
-**1. API + database on Render.** Dashboard → **New → Blueprint** → pick this repo. [render.yaml](render.yaml) creates
-the `atomquest-api` web service (Node 24, `backend/`) and an `atomquest-db` Postgres, wires `DATABASE_URL`, and
-generates `TOKEN_SECRET`. It asks you for:
+**1. Database on Neon.** The app uses Neon project `holy-star-79519952`, branch `production` ([backend/neon.ts](backend/neon.ts)).
+From `backend/`: `neon login`, then `neon deploy` applies `neon.ts` and pulls `DATABASE_URL` (pooled, for the API) and
+`DATABASE_URL_UNPOOLED` (direct, for `npm run migrate` / `npm run seed`) into `backend/.env`.
+
+**API on Render.** Dashboard → **New → Blueprint** → pick this repo. [render.yaml](render.yaml) creates the
+`atomquest-api` web service (Node 24, `backend/`) and generates `TOKEN_SECRET`. It asks you for:
 
 | Variable | Value |
 |---|---|
+| `DATABASE_URL` | Neon's pooled connection string (host contains `-pooler`) |
+| `DATABASE_URL_UNPOOLED` | Neon's direct connection string (same, without `-pooler`) |
 | `GROQ_API_KEY` | your key from https://console.groq.com/keys |
 | `CORS_ORIGIN` | your Vercel URL, e.g. `https://atomquest.vercel.app` (fill in after step 2; comma-separate several) |
 
-Tables are created on every start (`npm run migrate && npm start`, idempotent). Health check: `/health`.
-Note the free plans: the web service sleeps when idle (first request takes ~1 min), and Render's free Postgres expires
-after 30 days. For a database that lasts, create one on [Neon](https://neon.tech) and set `DATABASE_URL` to its
-connection string instead. Optional demo data: Render shell → `npm run seed`.
+Tables are created on every start (`npm run migrate && npm start`, idempotent, over the direct URL). Health check:
+`/health`. The free web service sleeps when idle, so the first request takes about a minute.
 
 **2. Site on Vercel.** **Add New → Project** → import this repo, keep the **Root Directory as the repo root**
 ([vercel.json](vercel.json) builds `frontend/` and routes `/console/*`). Under **Environment Variables** add:

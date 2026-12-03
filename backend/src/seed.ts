@@ -3,7 +3,7 @@
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { openDb, schema, type Db } from './db.ts'
+import { adminUrl, openDb, schema, type Db } from './db.ts'
 import { createApp } from './server.ts'
 
 export const DEMO = { email: 'demo@atomquest.app', password: 'atomquest-demo' }
@@ -110,11 +110,12 @@ export async function seedDemo(db: Db, tokenSecret: string): Promise<'created' |
 }
 
 if (import.meta.main) {
-  const { DATABASE_URL, TOKEN_SECRET } = process.env
-  if (!DATABASE_URL || !TOKEN_SECRET || TOKEN_SECRET.length < 32) throw Error('Set DATABASE_URL and TOKEN_SECRET (32+ chars) in backend/.env')
-  const db = await openDb(DATABASE_URL)
+  const url = adminUrl()
+  const { TOKEN_SECRET } = process.env
+  if (!url || !TOKEN_SECRET || TOKEN_SECRET.length < 32) throw Error('Set DATABASE_URL and TOKEN_SECRET (32+ chars) in backend/.env')
+  const db = await openDb(url)
   try {
-    if (!DATABASE_URL.startsWith('pglite:')) await db.query(schema)
+    if (!url.startsWith('pglite:')) await db.query(schema)
     const result = await seedDemo(db, TOKEN_SECRET)
     console.log(result === 'created' ? 'Demo workspace created.' : 'Demo workspace already exists.')
     console.log(`Sign in at /console/ with ${DEMO.email} / ${DEMO.password}`)
