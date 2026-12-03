@@ -42,7 +42,35 @@ The console talks to the API at `VITE_API_URL` (default `http://localhost:4000`,
 Console URLs are real paths: `/console/login`, `/console/signup`, `/console/dashboard`, `/console/orders`, … and
 they survive a refresh or a shared link. When hosting `frontend/dist`, every `/console/*` path must serve
 `console/index.html`. [frontend/public/_redirects](frontend/public/_redirects) does that on Netlify and
-Cloudflare Pages; on other hosts add the same rewrite (Vercel `rewrites`, nginx `try_files ... /console/index.html`).
+Cloudflare Pages, and [vercel.json](vercel.json) on Vercel; on other hosts add the same rewrite (nginx: `try_files ... /console/index.html`).
+
+## Deploy: API on Render, site on Vercel
+
+**1. API + database on Render.** Dashboard → **New → Blueprint** → pick this repo. [render.yaml](render.yaml) creates
+the `atomquest-api` web service (Node 24, `backend/`) and an `atomquest-db` Postgres, wires `DATABASE_URL`, and
+generates `TOKEN_SECRET`. It asks you for:
+
+| Variable | Value |
+|---|---|
+| `GROQ_API_KEY` | your key from https://console.groq.com/keys |
+| `CORS_ORIGIN` | your Vercel URL, e.g. `https://atomquest.vercel.app` (fill in after step 2; comma-separate several) |
+
+Tables are created on every start (`npm run migrate && npm start`, idempotent). Health check: `/health`.
+Note the free plans: the web service sleeps when idle (first request takes ~1 min), and Render's free Postgres expires
+after 30 days. For a database that lasts, create one on [Neon](https://neon.tech) and set `DATABASE_URL` to its
+connection string instead. Optional demo data: Render shell → `npm run seed`.
+
+**2. Site on Vercel.** **Add New → Project** → import this repo, keep the **Root Directory as the repo root**
+([vercel.json](vercel.json) builds `frontend/` and routes `/console/*`). Under **Environment Variables** add:
+
+| Variable | Value |
+|---|---|
+| `VITE_API_URL` | your Render API URL, e.g. `https://atomquest-api.onrender.com` (no trailing slash) |
+
+The build stops with a clear message if `VITE_API_URL` is missing, so a deploy can't silently point at localhost.
+
+**3. Connect them.** Put the Vercel URL into `CORS_ORIGIN` on Render (it redeploys), then open
+`https://<your-vercel-url>/console/signup`.
 
 ## API overview
 

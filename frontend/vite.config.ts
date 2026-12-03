@@ -16,6 +16,10 @@ const consolePaths = (): Plugin => {
   }
 }
 
+// On Vercel the console must know where the API lives, or it would quietly call localhost:4000.
+if (process.env.VERCEL && !process.env.VITE_API_URL)
+  throw Error('Set VITE_API_URL (your Render API URL, e.g. https://atomquest-api.onrender.com) in the Vercel project settings')
+
 // https://vite.dev/config/
 export default defineConfig({
   appType: 'mpa', // unknown paths are a 404, not a silent copy of the landing page

@@ -28,6 +28,19 @@ describe('HTTP layer', () => {
   test('body over 1 MB is 413', async () => {
     assert.equal((await app.call('POST', '/auth/login', undefined, JSON.stringify({ pad: 'x'.repeat(1_100_000) }))).status, 413)
   })
+  test('CORS_ORIGIN allows a list of origins', async () => {
+    process.env.CORS_ORIGIN = 'https://atomquest.vercel.app, http://localhost:5173/'
+    try {
+      const allowed = (origin: string) => app.call('GET', '/health', undefined, undefined, { origin }).then((r) => r.headers.get('access-control-allow-origin'))
+      assert.equal(await allowed('http://localhost:5173'), 'http://localhost:5173')
+      assert.equal(await allowed('https://atomquest.vercel.app'), 'https://atomquest.vercel.app')
+      assert.equal(await allowed('https://evil.example'), 'https://atomquest.vercel.app')
+      const preflight = await app.call('OPTIONS', '/products', undefined, undefined, { origin: 'http://localhost:5173' })
+      assert.equal(preflight.headers.get('access-control-allow-origin'), 'http://localhost:5173')
+    } finally {
+      delete process.env.CORS_ORIGIN
+    }
+  })
   test('health check', async () => {
     assert.deepEqual(await app.ok('GET', '/health'), { ok: 1 })
   })
