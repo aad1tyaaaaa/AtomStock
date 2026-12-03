@@ -1,4 +1,4 @@
-# Render Blueprint: the ATOMQUEST API plus a Postgres database.
+# Render Blueprint: the ATOMQUEST API. The database is Neon (project holy-star-79519952, branch production).
 # Render dashboard -> New -> Blueprint -> pick this repo. It asks for the values marked sync: false.
 services:
   - type: web
@@ -15,9 +15,9 @@ services:
       - key: NODE_VERSION
         value: "24"
       - key: DATABASE_URL
-        fromDatabase:
-          name: atomquest-db
-          property: connectionString
+        sync: false # Neon pooled URL (-pooler host): the API's queries
+      - key: DATABASE_URL_UNPOOLED
+        sync: false # Neon direct URL: npm run migrate / seed
       - key: TOKEN_SECRET
         generateValue: true
       - key: GROQ_API_KEY
@@ -27,7 +27,3 @@ services:
       - key: GROQ_MODEL
         value: openai/gpt-oss-120b
 
-databases:
-  - name: atomquest-db
-    databaseName: atomquest
-    plan: free # Render's free Postgres expires after 30 days: upgrade it, or set DATABASE_URL to a Neon URL instead
