@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState } from 'react'
+import { StrictMode, useEffect, useState, type AnchorHTMLAttributes } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../styles/tokens.css'
 import '../styles/global.css'
@@ -19,20 +19,46 @@ const PAGES = [
   { path: 'settings', label: 'Settings', Page: Settings },
 ]
 
-// Hash routing (#/orders): no router library, and the console works from any static host.
-function useHashPage() {
-  const read = () => location.hash.replace(/^#\/?/, '') || 'dashboard'
-  const [path, setPath] = useState(read)
-  useEffect(() => {
-    const onHash = () => setPath(read())
-    addEventListener('hashchange', onHash)
-    return () => removeEventListener('hashchange', onHash)
-  }, [])
-  return PAGES.find((p) => p.path === path) ?? PAGES[0]
+// Real URLs (/console/orders) through the History API: no router library. The dev server and the host serve
+// console/index.html for every /console path (vite.config.ts, public/_redirects).
+const BASE = '/console/'
+const readPath = () => location.pathname.replace(/^\/console\/?/, '').replace(/\/+$/, '')
+
+function navigate(path: string, replace = false) {
+  history[replace ? 'replaceState' : 'pushState'](null, '', BASE + path)
+  dispatchEvent(new PopStateEvent('popstate'))
 }
 
-function Shell() {
-  const page = useHashPage()
+function usePath() {
+  const [path, setPath] = useState(readPath)
+  useEffect(() => {
+    const onPop = () => setPath(readPath())
+    addEventListener('popstate', onPop)
+    return () => removeEventListener('popstate', onPop)
+  }, [])
+  return path
+}
+
+// An in-app link: a real href (open in new tab, copy link), but a plain click navigates without a reload.
+function Link({ to, ...props }: { to: string } & AnchorHTMLAttributes<HTMLAnchorElement>) {
+  return (
+    <a
+      {...props}
+      href={BASE + to}
+      onClick={(e) => {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+        e.preventDefault()
+        navigate(to)
+      }}
+    />
+  )
+}
+
+function Shell({ path }: { path: string }) {
+  const page = PAGES.find((p) => p.path === path) ?? PAGES[0]
+  useEffect(() => {
+    if (page.path !== path) navigate(page.path, true) // /console/, /console/login when signed in, unknown pages
+  }, [page, path])
   const { data: me } = useLoad<any>('/me')
   useEffect(() => {
     document.title = `${page.label} · ${BRAND}`
@@ -40,15 +66,15 @@ function Shell() {
   return (
     <div className={styles.shell}>
       <aside className={styles.side}>
-        <a className={styles.brand} href="#/dashboard">
+        <Link className={styles.brand} to="dashboard">
           <img src={LOGO} alt="" width="26" height="26" />
           {BRAND}
-        </a>
+        </Link>
         <nav className={styles.nav} aria-label="Console">
           {PAGES.map((p) => (
-            <a key={p.path} href={`#/${p.path}`} aria-current={p === page ? 'page' : undefined}>
+            <Link key={p.path} to={p.path} aria-current={p === page ? 'page' : undefined}>
               {p.label}
-            </a>
+            </Link>
           ))}
         </nav>
         <div className={styles.me}>
@@ -58,7 +84,7 @@ function Shell() {
               <span>{me.name} · {me.role}</span>
             </>
           )}
-          <button className={styles.link} onClick={() => (setToken(null), location.reload())}>Sign out</button>
+          <button className={styles.link} onClick={() => (setToken(null), location.assign(BASE + 'login'))}>Sign out</button>
         </div>
       </aside>
       <main className={styles.main}>
@@ -72,11 +98,14 @@ function Shell() {
 // Created by `npm run seed` in backend/. The shortcut is only built into development bundles.
 const DEMO = { email: 'demo@atomquest.app', password: 'atomquest-demo' }
 
-function SignIn() {
-  // The landing page's "Start free" links to /console/#signup.
-  const [mode, setMode] = useState<'login' | 'signup'>(location.hash === '#signup' ? 'signup' : 'login')
+// /console/signup opens sign-up; any other path signs in and then lands on that page (dashboard for login/signup).
+function SignIn({ path }: { path: string }) {
+  const mode = path === 'signup' ? 'signup' : 'login'
   const [demoError, setDemoError] = useState('')
-  const enter = (r: { token: string }) => (setToken(r.token), location.reload())
+  const enter = (r: { token: string }) => {
+    setToken(r.token)
+    location.assign(BASE + (mode === 'signup' || path === 'login' || !path ? 'dashboard' : path))
+  }
   return (
     <div className={styles.auth}>
       <div className={styles.authCard}>
@@ -106,9 +135,9 @@ function SignIn() {
             onSubmit={(v) => api('/auth/signup', v).then(enter)}
           />
         )}
-        <button className={styles.link} onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}>
+        <Link className={styles.link} to={mode === 'login' ? 'signup' : 'login'}>
           {mode === 'login' ? 'New here? Create a workspace' : 'Have an account? Sign in'}
-        </button>
+        </Link>
         {import.meta.env.DEV && mode === 'login' && (
           <>
             <button className={styles.link} onClick={() => api('/auth/login', DEMO).then(enter, () => setDemoError('No demo workspace yet: run npm run seed in backend/'))}>
@@ -123,4 +152,16 @@ function SignIn() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode>{getToken() ? <Shell /> : <SignIn />}</StrictMode>)
+function App() {
+  const path = usePath()
+  return getToken() ? <Shell path={path} /> : <SignIn key={path === 'signup' ? 'signup' : 'login'} path={path} />
+}
+
+// Old hash links (#/orders, #signup) still work: turn them into real paths before the first render.
+if (location.hash.startsWith('#/') || location.hash === '#signup') history.replaceState(null, '', BASE + location.hash.replace(/^#\/?/, ''))
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)

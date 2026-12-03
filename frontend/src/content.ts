@@ -17,14 +17,14 @@ export const nav = [
   { label: 'About', href: '#app' },
   { label: 'How it works', href: '#features' },
 ]
-export const signIn = { label: 'Sign in', href: '/console/' }
-export const getApp = { label: 'Start free ↗', href: '/console/#signup' }
+export const signIn = { label: 'Sign in', href: '/console/login' }
+export const getApp = { label: 'Start free ↗', href: '/console/signup' }
 
 // Closing call to action at the end of the white section: the way from the site into the product.
 export const cta = {
   title: ['ready when', 'your brand is.'],
   body: 'Create a workspace in under a minute: add your products and warehouses, connect Shopify, and let ATOMQUEST tell you what to reorder.',
-  primary: { label: 'Create your workspace', href: '/console/#signup' },
+  primary: { label: 'Create your workspace', href: '/console/signup' },
   secondary: signIn,
 }
 

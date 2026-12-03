@@ -39,6 +39,11 @@ cd frontend && npm install && npm run dev
 The console talks to the API at `VITE_API_URL` (default `http://localhost:4000`, see
 [frontend/.env.example](frontend/.env.example)). Create a workspace from its sign-in screen.
 
+Console URLs are real paths: `/console/login`, `/console/signup`, `/console/dashboard`, `/console/orders`, … and
+they survive a refresh or a shared link. When hosting `frontend/dist`, every `/console/*` path must serve
+`console/index.html`. [frontend/public/_redirects](frontend/public/_redirects) does that on Netlify and
+Cloudflare Pages; on other hosts add the same rewrite (Vercel `rewrites`, nginx `try_files ... /console/index.html`).
+
 ## API overview
 
 All routes except signup/login/health/webhooks need `Authorization: Bearer <token>`. Permissions per role are in
