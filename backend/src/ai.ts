@@ -1,4 +1,4 @@
-import Anthropic from '@anthropic-ai/sdk'
+import { HttpError } from './server.ts'
 
 export type DemandRow = {
   product_id: string; sku: string; name: string; available: number; reorder_point: number
@@ -43,21 +43,35 @@ export function suggestReorders(rows: DemandRow[], today = new Date()) {
 
 export type Ask = (system: string, prompt: string) => Promise<string>
 
-// Claude-backed Q&A. Client is created on first use so the API boots without AI credentials.
-export function claudeAsk(): Ask {
-  let client: Anthropic | undefined
+// Groq-backed Q&A over its OpenAI-compatible endpoint. Key is read per call so the API boots without it.
+// ponytail: no retries; add backoff on 429 if Groq rate limits bite.
+export function groqAsk(): Ask {
   return async (system, prompt) => {
-    client ??= new Anthropic()
-    const response = await client.beta.messages.create({
-      model: process.env.ANTHROPIC_MODEL ?? 'claude-opus-5-5',
-      max_tokens: 16000,
-      output_config: { effort: 'medium' },
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default', // on a safety decline, the API retries on a fallback model in the same call
-      system,
-      messages: [{ role: 'user', content: prompt }],
-    })
-    if (response.stop_reason === 'refusal') return 'Sorry, I can’t help with that question.'
-    return response.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n')
+    const key = process.env.GROQ_API_KEY
+    if (!key) throw new HttpError(503, 'Ask ATOMQUEST is not set up: add GROQ_API_KEY to backend/.env and restart the API')
+    let res: Response
+    try {
+      res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: process.env.GROQ_MODEL ?? 'openai/gpt-oss-120b',
+          max_tokens: 4096,
+          messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }],
+        }),
+      })
+    } catch (err) {
+      console.error('Ask ATOMQUEST failed:', err)
+      throw new HttpError(502, 'Ask ATOMQUEST is temporarily unavailable, try again shortly')
+    }
+    if (!res.ok) {
+      console.error('Ask ATOMQUEST failed:', res.status, await res.text())
+      if (res.status === 401 || res.status === 403)
+        throw new HttpError(503, 'Ask ATOMQUEST is not set up: add a valid GROQ_API_KEY to backend/.env and restart the API')
+      if (res.status === 429) throw new HttpError(503, 'Ask ATOMQUEST is busy right now, try again in a minute')
+      throw new HttpError(502, 'Ask ATOMQUEST is temporarily unavailable, try again shortly')
+    }
+    const data = (await res.json()) as { choices: { message: { content: string | null } }[] }
+    return data.choices[0]?.message.content ?? ''
   }
 }

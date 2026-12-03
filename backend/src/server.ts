@@ -1,8 +1,8 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { can, verifyToken, type Permission, type Session } from './auth.ts'
-import { pgDb, type Db } from './db.ts'
+import { openDb, type Db } from './db.ts'
 import { routes } from './routes.ts'
-import { claudeAsk, type Ask } from './ai.ts'
+import { groqAsk, type Ask } from './ai.ts'
 
 export class HttpError extends Error {
   status: number
@@ -78,7 +78,7 @@ export function createApp(db: Db, config: Config) {
 
       let session = {} as Session
       if (route.perm !== 'public') {
-        const token = req.headers.authorization?.replace(/^Bearer /, '')
+        const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
         const found = token && verifyToken(token, config.tokenSecret)
         if (!found) throw new HttpError(401, 'unauthorized')
         if (!can(found.role, route.perm)) throw new HttpError(403, `role '${found.role}' cannot ${route.perm}`)
@@ -112,7 +112,7 @@ if (import.meta.main) {
   const { DATABASE_URL, TOKEN_SECRET, PORT = '4000' } = process.env
   if (!DATABASE_URL || !TOKEN_SECRET || TOKEN_SECRET.length < 32)
     throw Error('Set DATABASE_URL and TOKEN_SECRET (32+ chars) in backend/.env — see .env.example')
-  createServer(createApp(pgDb(DATABASE_URL), { tokenSecret: TOKEN_SECRET, ask: claudeAsk() })).listen(Number(PORT), () =>
+  createServer(createApp(await openDb(DATABASE_URL), { tokenSecret: TOKEN_SECRET, ask: groqAsk() })).listen(Number(PORT), () =>
     console.log(`ATOMQUEST API on http://localhost:${PORT}`),
   )
 }

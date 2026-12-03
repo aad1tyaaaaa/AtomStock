@@ -76,7 +76,7 @@ Permissions are enforced server-side on every route (`backend/src/auth.ts`).
 - Zero unexplained stock differences: every on-hand number reconciles to the movement ledger.
 - Reorder suggestions accepted (turned into POs) at least 50% of the time.
 
-**Out (deliberately):** web console UI (API-first; the console is roadmap phase 6), bundles, transfers,
+**Out (deliberately):** bundles, transfers,
 accounting sync, marketplaces other than Shopify, mobile scanning app.
 
 ## 6. Database schema
@@ -134,7 +134,7 @@ orgs ─┬─< users
 ```
 
 - **Runtime:** Node 24 runs TypeScript directly (type stripping) — no build step. Two runtime dependencies:
-  `pg` and `@anthropic-ai/sdk`.
+  `pg` (Groq is called with built-in `fetch`).
 - **Stateless API** → scale horizontally behind a load balancer; Postgres is the only state.
 - **Tenancy:** shared database, `org_id` on every row, the token carries `org_id`, every query filters by it.
   Upgrade path: Postgres row-level security when the team grows.
@@ -150,7 +150,7 @@ orgs ─┬─< users
 |---------|-----|--------|
 | **Demand forecast** | Per-SKU daily sales over the last 28 days, weighted toward the last 7 days → forecast daily demand | ✅ MVP |
 | **Reorder suggestions** | Days of cover = available ÷ daily demand. Suggest when cover < lead time + safety days, or available ≤ reorder point; quantity covers lead time + 30 days | ✅ MVP |
-| **Ask ATOMQUEST** | `POST /ai/ask` — Claude answers business questions grounded in a live snapshot (KPIs, low stock, top sellers, reorder list). Read-only by design: the model never writes SQL or data | ✅ MVP |
+| **Ask ATOMQUEST** | `POST /ai/ask` — an LLM (Groq) answers business questions grounded in a live snapshot (KPIs, low stock, top sellers, reorder list). Read-only by design: the model never writes SQL or data | ✅ MVP |
 | Product copy generator | Titles, descriptions and SEO tags from attributes | v1.1 |
 | Anomaly alerts | Sudden sales drops, return spikes, margin erosion per SKU | v1.2 |
 | PO drafting agent | Turns accepted suggestions into supplier-grouped draft POs and emails | v1.2 |
@@ -165,7 +165,7 @@ orgs ─┬─< users
 | 3 | Core ERP: catalog, warehouses, inventory ledger, customers, orders, suppliers, POs, dashboard | ✅ done |
 | 4 | AI forecast + reorder + Ask ATOMQUEST; Shopify order webhook | ✅ done |
 | 5 | End-to-end test, `.env.example`, docs | ✅ done |
-| 6 | Web console (React, reuse landing tokens): dashboard, orders, stock, POs | next (4–6 weeks) |
+| 6 | Web console at `/console/`: sign-in/sign-up, dashboard with Ask ATOMQUEST and reorder suggestions, orders, products, inventory and ledger, purchasing, customers, team and Shopify settings | ✅ done |
 | 7 | Billing (Stripe / Razorpay), plan limits, onboarding wizard, Shopify app listing | +4 weeks |
 | 8 | Bundles, transfers, returns portal, CSV import/export | +6 weeks |
 | 9 | Finance: landed cost, margin per SKU/channel, Xero/QuickBooks/Tally | +8 weeks |
