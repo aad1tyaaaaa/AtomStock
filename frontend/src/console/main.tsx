@@ -4,6 +4,7 @@ import '../styles/tokens.css'
 import '../styles/global.css'
 import { BRAND } from '../content'
 import { LOGO } from '../lib/assets'
+import { startBlob } from '../lib/blob'
 import { api, getToken, setToken, useLoad } from './api'
 import { Form } from './ui'
 import { Customers, Dashboard, Inventory, Orders, Products, Purchasing, Settings } from './pages'
@@ -179,6 +180,13 @@ function Shell({ path }: { path: string }) {
 // Created by `npm run seed` in backend/. The shortcut is only built into development bundles.
 const DEMO = { email: 'demo@atomquest.app', password: 'atomquest-demo' }
 
+// The animated blob behind the sign-in and sign-up card (lib/blob.ts). Without WebGL the CSS gradient shows.
+function AuthBackdrop() {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => startBlob(canvas.current!), [])
+  return <canvas ref={canvas} className={styles.authCanvas} aria-hidden="true" />
+}
+
 // /console/signup opens sign-up; any other path signs in and then lands on that page (dashboard for login/signup).
 function SignIn({ path }: { path: string }) {
   const mode = path === 'signup' ? 'signup' : 'login'
@@ -189,6 +197,7 @@ function SignIn({ path }: { path: string }) {
   }
   return (
     <div className={styles.auth}>
+      <AuthBackdrop />
       <div className={styles.authCard}>
         <img src={LOGO} alt={BRAND} width="45" height="45" />
         <h1>{mode === 'login' ? 'Welcome back.' : 'Start your workspace.'}</h1>
