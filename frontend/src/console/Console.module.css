@@ -609,6 +609,8 @@ button:focus-visible {
 /* ---------- sign in ---------- */
 
 .auth {
+  position: relative;
+  isolation: isolate;
   min-height: 100vh;
   display: grid;
   place-items: center;
@@ -617,6 +619,22 @@ button:focus-visible {
   --accent: linear-gradient(100deg, var(--rhythm-lilac), var(--rhythm-magenta) 45%, var(--rhythm-coral) 75%, var(--rhythm-gold));
 }
 
+/* the blob (lib/blob.ts) fills the screen behind the card and fades in on its first frame */
+.authCanvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.authCanvas[data-ready] {
+  opacity: 1;
+}
+
+/* frosted glass over the blob */
 .authCard {
   width: min(420px, 100%);
   display: flex;
@@ -624,8 +642,11 @@ button:focus-visible {
   gap: 14px;
   padding: 30px 28px;
   border-radius: 18px;
-  background: rgb(12 12 14 / 0.9);
-  border: 1px solid var(--color-rule);
+  background: rgb(10 10 12 / 0.76);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.45);
+  backdrop-filter: blur(32px) saturate(1.1);
+  -webkit-backdrop-filter: blur(32px) saturate(1.1);
 }
 
 .authCard h1 {
