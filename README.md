@@ -16,6 +16,8 @@ cd backend
 npm install
 cp .env.example .env   # fill in DATABASE_URL, TOKEN_SECRET, GROQ_API_KEY
 npm run migrate        # creates tables (safe to re-run)
+npm run seed           # optional: demo workspace with 4 weeks of data
+                       #   sign in with demo@atomquest.app / atomquest-demo (dev builds show a one-click button)
                        # no Postgres yet? DATABASE_URL=pglite:./.data runs an embedded one on disk (dev only)
 npm run dev            # http://localhost:4000
 npm test               # end-to-end + regression suite on an in-process Postgres, no setup needed

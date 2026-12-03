@@ -4,6 +4,7 @@ import { createHmac } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
 import { signToken } from '../src/auth.ts'
+import { DEMO, seedDemo } from '../src/seed.ts'
 import { startApp, SECRET } from './harness.ts'
 
 let app: Awaited<ReturnType<typeof startApp>>
@@ -256,6 +257,24 @@ describe('Shopify webhook', () => {
     }
     assert.equal((await app.ok('GET', '/orders', s.token)).length, 0)
     assert.equal((await s.product0()).reserved, 0)
+  })
+})
+
+describe('demo seed', () => {
+  test('builds a usable workspace once', async () => {
+    assert.equal(await seedDemo(app.db, SECRET), 'created')
+    assert.equal(await seedDemo(app.db, SECRET), 'exists')
+    const { token } = await app.ok('POST', '/auth/login', undefined, DEMO)
+    const [products, dash, orders, suggestions] = await Promise.all(
+      ['/products', '/dashboard', '/orders', '/ai/reorder-suggestions'].map((path) => app.ok('GET', path, token)))
+    assert.equal(products.length, 8)
+    assert.ok(dash.orders_30d > 50 && dash.revenue_30d > 0 && dash.pending_orders > 0, JSON.stringify(dash))
+    assert.ok(new Set(orders.map((o: any) => o.status)).size >= 3)
+    assert.ok(suggestions.length >= 1)
+    for (const p of products) {
+      const moves = await app.ok('GET', `/stock/movements?product_id=${p.id}`, token)
+      assert.equal(moves.reduce((s: number, m: any) => s + m.qty, 0), p.on_hand, p.sku)
+    }
   })
 })
 

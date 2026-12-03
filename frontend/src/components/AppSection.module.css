@@ -64,3 +64,39 @@
   margin: 0;
   max-width: var(--feature-measure);
 }
+
+/* closing call to action: the way from the site into the console */
+.cta {
+  display: grid;
+  grid-template-columns: var(--about-columns);
+  gap: var(--about-gap);
+  align-items: end;
+  margin-top: var(--cta-top);
+  padding-top: var(--label-gap);
+  border-top: 1px solid var(--color-rule);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.primary,
+.secondary {
+  border-radius: 999px;
+  padding: 14px 22px;
+  font-size: var(--type-feature);
+  letter-spacing: var(--tracking-body);
+  transition: opacity 0.2s;
+}
+
+.primary {
+  background: linear-gradient(100deg, var(--rhythm-lilac), var(--rhythm-magenta) 45%, var(--rhythm-coral) 75%, var(--rhythm-gold));
+  color: var(--color-ink);
+}
+
+.secondary {
+  border: 1px solid var(--color-ink);
+}
