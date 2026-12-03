@@ -52,16 +52,25 @@ const compiled = routes.map((route) => ({
   regex: new RegExp(`^${route.path.replace(/:(\w+)/g, '(?<$1>[^/]+)')}$`),
 }))
 
+// CORS_ORIGIN: '*' (default) or a comma-separated list such as "https://atomquest.vercel.app,http://localhost:5173".
+// A listed origin is echoed back; anything else gets the first entry, which the browser then refuses.
+function allowOrigin(origin: string | undefined) {
+  const allowed = (process.env.CORS_ORIGIN || '*').split(',').map((o) => o.trim().replace(/\/$/, ''))
+  if (allowed.includes('*')) return '*'
+  return origin && allowed.includes(origin) ? origin : allowed[0]
+}
+
 export function createApp(db: Db, config: Config) {
   return async (req: IncomingMessage, res: ServerResponse) => {
+    const cors = { 'access-control-allow-origin': allowOrigin(req.headers.origin), vary: 'Origin' }
     const send = (status: number, data: unknown) => {
-      res.writeHead(status, { 'content-type': 'application/json', 'access-control-allow-origin': process.env.CORS_ORIGIN ?? '*' })
+      res.writeHead(status, { 'content-type': 'application/json', ...cors })
       res.end(JSON.stringify(data))
     }
     try {
       if (req.method === 'OPTIONS') {
         res.writeHead(204, {
-          'access-control-allow-origin': process.env.CORS_ORIGIN ?? '*',
+          ...cors,
           'access-control-allow-headers': 'authorization, content-type',
           'access-control-allow-methods': 'GET, POST, PATCH, DELETE',
         })
