@@ -57,6 +57,7 @@ export function groqAsk(): Ask {
         body: JSON.stringify({
           model: process.env.GROQ_MODEL ?? 'openai/gpt-oss-120b',
           max_tokens: 4096,
+          temperature: 0.2, // factual answers over a snapshot: keep it steady
           messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }],
         }),
       })

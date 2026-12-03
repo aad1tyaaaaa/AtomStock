@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api, date, money, optNum, parseLines, useLoad } from './api'
-import { Badge, Form, Kpi, Note, Panel, Table, type Field } from './ui'
+import { Answer, Badge, Form, Kpi, Note, Panel, Table, type Field } from './ui'
 import styles from './Console.module.css'
 
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:4000'
@@ -22,7 +22,7 @@ export function Dashboard() {
   const { data: kpi, error } = useLoad<any>('/dashboard')
   const { data: suggestions } = useLoad('/ai/reorder-suggestions')
   const [question, setQuestion] = useState('')
-  const [answer, setAnswer] = useState('')
+  const [answer, setAnswer] = useState<{ question: string; text: string }>()
   const [asking, setAsking] = useState(false)
   const [askError, setAskError] = useState('')
 
@@ -32,7 +32,7 @@ export function Dashboard() {
     setAsking(true)
     setAskError('')
     try {
-      setAnswer((await api<{ answer: string }>('/ai/ask', { question: q })).answer)
+      setAnswer({ question: q, text: (await api<{ answer: string }>('/ai/ask', { question: q })).answer })
     } catch (e) {
       setAskError((e as Error).message)
     } finally {
@@ -63,7 +63,13 @@ export function Dashboard() {
           ))}
         </div>
         <Note error={askError} />
-        {answer && <div className={styles.answer}>{answer}</div>}
+        {asking && <p className={styles.thinking} role="status">Reading your numbers…</p>}
+        {answer && !asking && (
+          <div className={styles.answer} aria-live="polite">
+            <small className={styles.asked}>{answer.question}</small>
+            <Answer text={answer.text} />
+          </div>
+        )}
       </Panel>
 
       <Panel title="Reorder suggestions">

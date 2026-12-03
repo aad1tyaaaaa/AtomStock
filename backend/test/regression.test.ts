@@ -235,6 +235,31 @@ describe('dashboard & AI', () => {
   })
 })
 
+describe('Ask ATOMQUEST', () => {
+  test('the model sees open purchase orders and the answer rules', async () => {
+    let system = '', prompt = ''
+    const ai = await startApp({ ask: async (s, p) => ((system = s), (prompt = p), 'ok') })
+    const snapshot = () => JSON.parse(prompt.match(/<snapshot>\n(.*)\n<\/snapshot>/s)![1])
+    try {
+      const w = await ai.workspace(1)
+      const sup = await ai.ok('POST', '/suppliers', w.token, { name: 'Assam Estates' })
+      await ai.ok('POST', '/purchase-orders', w.token, { supplier_id: sup.id, warehouse_id: w.wh.id, expected_at: '2026-12-20', lines: [{ product_id: w.product.id, qty: 40 }] })
+      await ai.ok('POST', '/ai/ask', w.token, { question: 'What should I reorder?' })
+      assert.deepEqual(snapshot().open_purchase_orders, [{ supplier: 'Assam Estates', expected_at: '2026-12-20', sku: 'SKU-1', qty: 40 }])
+      assert.equal((await ai.ok('GET', '/purchase-orders', w.token))[0].expected_at, '2026-12-20') // a date, not a server-local timestamp
+      assert.equal(snapshot().reorder_suggestions[0].sku, 'SKU-1')
+      assert.match(system, /no currency symbol/)
+      assert.match(prompt, /Question: What should I reorder\?$/)
+      await ai.ok('POST', '/orders', w.token, { warehouse_id: w.wh.id, lines: [{ product_id: w.product.id, qty: 1 }] })
+      await ai.ok('POST', '/ai/ask', w.token, { question: 'How is revenue trending?' })
+      const weeks = snapshot().revenue_by_week
+      assert.deepEqual([weeks.length, weeks[0].revenue, weeks[0].orders], [1, 25, 1])
+    } finally {
+      await ai.close()
+    }
+  })
+})
+
 describe('Shopify webhook', () => {
   const shop = async (stock = 5) => {
     const w = await app.workspace(stock)

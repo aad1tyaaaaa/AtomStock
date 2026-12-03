@@ -7,6 +7,11 @@ export type Db = Queryable & { tx: <T>(fn: (q: Queryable) => Promise<T>) => Prom
 
 export const schema = readFileSync(new URL('../schema.sql', import.meta.url), 'utf8')
 
+// DATE columns stay 'YYYY-MM-DD' strings. Parsed into a JS Date they'd become midnight in the *server's* time zone and
+// drift a day in JSON depending on where the API runs.
+const DATE_OID = 1082
+pg.types.setTypeParser(DATE_OID, (v) => v)
+
 function pgDb(connectionString: string): Db {
   const pool = new pg.Pool({ connectionString })
   return {
@@ -33,7 +38,7 @@ function pgDb(connectionString: string): Db {
 // Applies the schema on open. Dev dependency, so loaded only when asked for.
 async function pgliteDb(dir?: string): Promise<Db> {
   const { PGlite } = await import('@electric-sql/pglite')
-  const pg = new PGlite(dir)
+  const pg = new PGlite({ dataDir: dir, parsers: { [DATE_OID]: (v: string) => v } })
   await pg.exec(schema)
   return {
     query: (sql, params) => pg.query(sql, params),
