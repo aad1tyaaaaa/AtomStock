@@ -1,12 +1,9 @@
 // End-to-end: real Postgres (PGlite, in-process) + the real HTTP app. Run: npm test
 import { createHmac } from 'node:crypto'
-import { createServer } from 'node:http'
-import type { AddressInfo } from 'node:net'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { openDb } from '../src/db.ts'
-import { createApp } from '../src/server.ts'
 import { suggestReorders } from '../src/ai.ts'
+import { startApp } from './harness.ts'
 
 test('reorder suggestions', () => {
   const base = { product_id: 'p', sku: 'S', name: 'n', cost_price: 10, reorder_point: 5, lead_time_days: 10 }
@@ -24,24 +21,8 @@ test('reorder suggestions', () => {
 })
 
 test('ERP API end to end', async () => {
-  const db = await openDb('pglite:')
   let lastPrompt = ''
-  const app = createApp(db, { tokenSecret: 'x'.repeat(32), ask: async (_s, p) => ((lastPrompt = p), 'stub answer') })
-  const server = createServer(app).listen(0)
-  const base = `http://localhost:${(server.address() as AddressInfo).port}`
-  const call = async (method: string, path: string, token?: string, body?: unknown, headers: Record<string, string> = {}) => {
-    const res = await fetch(base + path, {
-      method,
-      headers: { 'content-type': 'application/json', ...(token && { authorization: `Bearer ${token}` }), ...headers },
-      body: typeof body === "string" ? body : body === undefined ? undefined : JSON.stringify(body),
-    })
-    return { status: res.status, data: (await res.json()) as any }
-  }
-  const ok = async (method: string, path: string, token?: string, body?: unknown) => {
-    const r = await call(method, path, token, body)
-    assert.ok(r.status < 300, `${method} ${path} -> ${r.status} ${JSON.stringify(r.data)}`)
-    return r.data
-  }
+  const { call, ok, close } = await startApp({ ask: async (_s, p) => ((lastPrompt = p), 'stub answer') })
 
   try {
     // auth
@@ -123,7 +104,6 @@ test('ERP API end to end', async () => {
     const imported = await ok('GET', `/orders/${first.data.order_id}`, token)
     assert.deepEqual([imported.channel, Number(imported.total), imported.lines[0].qty], ['shopify', 960, 4])
   } finally {
-    server.close()
-    await db.close()
+    await close()
   }
 })

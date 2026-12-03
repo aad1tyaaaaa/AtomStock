@@ -78,7 +78,7 @@ export function createApp(db: Db, config: Config) {
 
       let session = {} as Session
       if (route.perm !== 'public') {
-        const token = req.headers.authorization?.replace(/^Bearer /, '')
+        const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
         const found = token && verifyToken(token, config.tokenSecret)
         if (!found) throw new HttpError(401, 'unauthorized')
         if (!can(found.role, route.perm)) throw new HttpError(403, `role '${found.role}' cannot ${route.perm}`)

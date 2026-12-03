@@ -70,6 +70,7 @@ type OrderInput = {
 
 // Shared by POST /orders and the Shopify webhook. Reserves stock; fails (409) if any line is short.
 async function createOrder(q: Queryable, orgId: string, input: OrderInput) {
+  if (!input.lines.length) throw new HttpError(400, 'order has no lines')
   await own(q, 'warehouses', input.warehouseId, orgId)
   let customerId = input.customerId
   if (customerId) await own(q, 'customers', customerId, orgId)
@@ -84,6 +85,9 @@ async function createOrder(q: Queryable, orgId: string, input: OrderInput) {
 
   const resolved = []
   for (const line of input.lines) {
+    // POST /orders validates in orderLines(); webhooks arrive raw, so check here too (NaN is a valid Postgres numeric).
+    if (!Number.isInteger(line.qty) || line.qty < 1) throw new HttpError(400, 'line qty must be a whole number >= 1')
+    if (line.unitPrice !== undefined && !(Number.isFinite(line.unitPrice) && line.unitPrice >= 0)) throw new HttpError(400, 'line unit price is invalid')
     const { rows } = await q.query(
       line.productId
         ? 'SELECT id, sku, sell_price FROM products WHERE org_id = $1 AND id = $2'
