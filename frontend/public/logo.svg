@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <title>ATOMQUEST</title>
+  <!-- A "Q" drawn as an atom: the bowl holds the nucleus, the tail cuts through it, one tilted orbit carries an electron. -->
+  <defs>
+    <linearGradient id="aq" x1="6" y1="5" x2="42" y2="43" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B6ADFF"/>
+      <stop offset=".4" stop-color="#FF35E3"/>
+      <stop offset=".72" stop-color="#FF4E52"/>
+      <stop offset="1" stop-color="#FFB923"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="22" cy="22" rx="21" ry="7.2" transform="rotate(-35 22 22)" stroke="url(#aq)" stroke-width="1.8"/>
+  <circle cx="22" cy="22" r="13.5" stroke="url(#aq)" stroke-width="4.4"/>
+  <path d="M27 27 39.5 39.5" stroke="url(#aq)" stroke-width="4.4" stroke-linecap="round"/>
+  <circle cx="22" cy="22" r="4.6" fill="url(#aq)"/>
+  <circle cx="4.4" cy="31.3" r="3.1" fill="#FFB923"/>
+</svg>

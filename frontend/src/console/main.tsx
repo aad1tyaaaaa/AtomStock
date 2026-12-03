@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '../styles/tokens.css'
 import '../styles/global.css'
 import { BRAND } from '../content'
-import { asset } from '../lib/assets'
+import { LOGO } from '../lib/assets'
 import { api, getToken, setToken, useLoad } from './api'
 import { Form } from './ui'
 import { Customers, Dashboard, Inventory, Orders, Products, Purchasing, Settings } from './pages'
@@ -41,7 +41,7 @@ function Shell() {
     <div className={styles.shell}>
       <aside className={styles.side}>
         <a className={styles.brand} href="#/dashboard">
-          <img src={asset('mark.svg')} alt="" width="28" height="21" />
+          <img src={LOGO} alt="" width="26" height="26" />
           {BRAND}
         </a>
         <nav className={styles.nav} aria-label="Console">
@@ -69,13 +69,18 @@ function Shell() {
   )
 }
 
+// Created by `npm run seed` in backend/. The shortcut is only built into development bundles.
+const DEMO = { email: 'demo@atomquest.app', password: 'atomquest-demo' }
+
 function SignIn() {
-  const [mode, setMode] = useState<'login' | 'signup'>('login')
+  // The landing page's "Start free" links to /console/#signup.
+  const [mode, setMode] = useState<'login' | 'signup'>(location.hash === '#signup' ? 'signup' : 'login')
+  const [demoError, setDemoError] = useState('')
   const enter = (r: { token: string }) => (setToken(r.token), location.reload())
   return (
     <div className={styles.auth}>
       <div className={styles.authCard}>
-        <img src={asset('mark.svg')} alt={BRAND} width="45" height="34" />
+        <img src={LOGO} alt={BRAND} width="45" height="45" />
         <h1>{mode === 'login' ? 'Welcome back.' : 'Start your workspace.'}</h1>
         <p className={styles.muted}>The AI-native ERP for e-commerce and D2C brands.</p>
         {mode === 'login' ? (
@@ -104,6 +109,15 @@ function SignIn() {
         <button className={styles.link} onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}>
           {mode === 'login' ? 'New here? Create a workspace' : 'Have an account? Sign in'}
         </button>
+        {import.meta.env.DEV && mode === 'login' && (
+          <>
+            <button className={styles.link} onClick={() => api('/auth/login', DEMO).then(enter, () => setDemoError('No demo workspace yet: run npm run seed in backend/'))}>
+              Use the demo workspace
+            </button>
+            {demoError && <p className={styles.muted} role="alert">{demoError}</p>}
+          </>
+        )}
+        <a className={styles.muted} href="/">← Back to {BRAND}</a>
       </div>
     </div>
   )

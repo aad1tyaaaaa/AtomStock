@@ -1,4 +1,4 @@
-import { aboutTitle, features, sectionLabel } from '../content'
+import { aboutTitle, cta, features, sectionLabel } from '../content'
 import { Rhythm } from './Rhythm'
 import styles from './AppSection.module.css'
 
@@ -22,6 +22,20 @@ export function AppSection() {
           ))}
         </div>
       </div>
+      <section className={styles.cta} aria-labelledby="cta-title">
+        <h2 id="cta-title" className={styles.title}>
+          {cta.title[0]}
+          <br />
+          {cta.title[1]}
+        </h2>
+        <div>
+          <p className={styles.featureText}>{cta.body}</p>
+          <div className={styles.actions}>
+            <a className={styles.primary} href={cta.primary.href}>{cta.primary.label}</a>
+            <a className={styles.secondary} href={cta.secondary.href}>{cta.secondary.label}</a>
+          </div>
+        </div>
+      </section>
     </main>
   )
 }

@@ -68,11 +68,12 @@
   --about-gap: 8vw;
   --features-top: 155px;
   --features-gap: 45px 35px;
+  --cta-top: 160px;
   --feature-title-gap: 13px;
   --feature-measure: 36ch;
   --footer-top: 28px;
   --footer-gap: 280px;
-  --footer-top-height: 34px;
+  --footer-top-height: 45px;
   --wordmark-bleed: 20px;
   --wordmark-sink: 5px;
   --focus-offset: 7px;
@@ -127,6 +128,7 @@
     --type-about: 52px;
     --features-top: 0px;
     --features-gap: 35px 23px;
+    --cta-top: 90px;
     --type-feature: 13px;
     --type-feature-title: 18px;
     --footer-top: 24px;
